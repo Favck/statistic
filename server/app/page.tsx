@@ -6,11 +6,11 @@ export default function Page(){
  const [data,set]=useState<Stats>(),[error,msg]=useState(''),[period,choose]=useState(0)
  const [edit,change]=useState<Label>(),[busy,wait]=useState(false)
  const key=useRef(''),seq=useRef(0)
- async function refresh(label?:Label){
+ async function refresh(label?:Label, reset=false){
    const id=++seq.current
    wait(true)
    try{
-     const r=await fetch('/stats',{method:label?'POST':'GET',headers:{'X-Key':key.current,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(label)})
+     const r=await fetch('/stats',{method:reset?'DELETE':label?'POST':'GET',headers:{'X-Key':key.current,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(label)})
      if(id!==seq.current)return
      if(r.status===403){set(undefined);key.current='';return msg('Неверный пароль. Попробуйте ещё раз.')}
      if(!r.ok)throw Error()
@@ -18,7 +18,7 @@ export default function Page(){
      if(id!==seq.current)return
      set(result);msg('')
      if(label)change(undefined)
-   }catch{if(id===seq.current)msg(label?'Не удалось сохранить. Повторите попытку.':'Не удалось загрузить данные. Попробуйте ещё раз.')}
+   }catch{if(id===seq.current)msg(reset?'Не удалось обнулить переходы. Обновите статистику.':label?'Не удалось сохранить. Повторите попытку.':'Не удалось загрузить данные. Попробуйте ещё раз.')}
    finally{if(id===seq.current)wait(false)}
  }
  useEffect(()=>{
@@ -44,6 +44,9 @@ export default function Page(){
  :<><nav>{['Всё время','Сегодня','7 дней'].map((x,i)=><button key={x} aria-pressed={period===[0,1,7][i]} onClick={()=>choose([0,1,7][i])}>{x}</button>)}</nav>
  <h1>Переходы по QR-кодам</h1><strong>{total.toLocaleString('ru')}</strong>
  {!edit&&alert}
+ <p><button disabled={busy||!!edit} onClick={()=>{
+   if(window.confirm('Удалить историю переходов по всем 10 кодам? Названия и комментарии сохранятся.'))refresh(undefined,true)
+ }}>Обнулить переходы</button></p>
  <section>{rows.map(({code,name,note,n})=><article key={code}>
  <div><b>QR-{code}</b><i><em style={{width:(total?100*n/total:0)+'%'}}/></i><b>{n}</b>
  {!edit&&<button aria-label={'Изменить QR-'+code} onClick={()=>change({code,name,note})}>Изменить</button>}</div>

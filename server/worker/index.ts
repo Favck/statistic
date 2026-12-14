@@ -27,6 +27,8 @@ const worker = {
           return new Response(null,{status:400,headers});
         await db.prepare('INSERT INTO labels(code,name,note) VALUES(?,?,?) ON CONFLICT(code) DO UPDATE SET name=excluded.name,note=excluded.note')
           .bind(input.code,input.name.trim(),input.note.trim()).run();
+      }else if(request.method==='DELETE'){
+        await db.prepare('DELETE FROM hits').run();
       }else if(request.method!=='GET')return new Response(null,{status:405,headers});
       const [hits,labels]=await db.batch([db.prepare('SELECT * FROM hits ORDER BY day DESC,code'), db.prepare('SELECT * FROM labels')]);
       return Response.json({day,rows:hits.results,labels:labels.results},{headers});
